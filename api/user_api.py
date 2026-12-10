@@ -1,7 +1,7 @@
 from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException,Query
 from sqlalchemy.orm import Session
-from schema.users_request import SalaryCreate, SalaryQuery
+from scheme.users_request import SalaryCrgieate, SalaryQuery
 from Dao.user_dao import get_employee, salary_entry, create_salary, combined_query, put_salary, del_salary, \
     summary_salary
 from database import get_db
