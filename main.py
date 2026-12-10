@@ -12,6 +12,7 @@ from api.reports_api import report_router
 from api.user_api import user_router
 from api.employee_management import employee_management_router
 from api.role_api import router as role_router
+from api.dept_api import router as dept_router
 
 app = FastAPI(title='智联人事管理系统')
 app.include_router(attendances_router,prefix="/api/v1")
@@ -19,6 +20,7 @@ app.include_router(report_router,prefix="/api/v1")
 app.include_router(user_router,prefix="/api/v1")
 app.include_router(role_router,prefix="/api/v1")
 app.include_router(employee_management_router,prefix="/api/v1")
+app.include_router(dept_router,prefix="/api/v1")
 
 def init_db():
     inspector = inspect(engine)
