@@ -7,7 +7,7 @@ from typing import Optional
 from datetime import datetime
 attendances_router = APIRouter()
 
-@attendances_router.get("/attendance-records/{id}")
+@attendances_router.get("/attendance-records/{id}",tags=["attendance-records"])
 def check_attendances(id:int = Path(..., description="考勤记录详情"),db: Session = Depends(get_db)):
     try:
         result = attendance_dao.get_attendances_by_id(id,db)
@@ -19,7 +19,7 @@ def check_attendances(id:int = Path(..., description="考勤记录详情"),db: S
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"服务器内部错误: {str(e)}")
 
-@attendances_router.delete("/attendance-records/{id}")
+@attendances_router.delete("/attendance-records/{id}",tags=["attendance-records"])
 def delete_attendances(id: int = Path(...,description="删除考勤记录"),db: Session = Depends(get_db)):
     try:
         result = attendance_dao.delete_attendances_by_id(id,db)
@@ -31,7 +31,7 @@ def delete_attendances(id: int = Path(...,description="删除考勤记录"),db: 
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"服务器内部错误: {str(e)}")
 
-@attendances_router.patch("/attendance-records/{id}")
+@attendances_router.patch("/attendance-records/{id}",tags=["attendance-records"])
 # AttendanceUpdate是从schme里面校验,也就是enums里面限定的值给到update_data
 def change_attendances(id:int,update_data:AttendanceUpdate,db: Session = Depends(get_db)):
     try:
@@ -45,7 +45,7 @@ def change_attendances(id:int,update_data:AttendanceUpdate,db: Session = Depends
     except Exception as e:
         return {'status_code': 4222, 'message': f"状态非法: {str(e)}"}
 
-@attendances_router.get("/attendance-records")
+@attendances_router.get("/attendance-records",tags=["attendance-records"])
 def get_attendance_records(
         employee_id: Optional[int] = Query(None, description='员工编号'),
         department_id:Optional[int] = Query(None, description='部门编号'),
@@ -74,7 +74,7 @@ def get_attendance_records(
     except Exception as e:
         return {'status_code': 500, 'message': f"服务器内部错误: {str(e)}"}
 
-@attendances_router.post("/attendance-records",summary="录入考勤")
+@attendances_router.post("/attendance-records",summary="录入考勤",tags=["attendance-records"])
 def create_attendance(data: AttendanceCreate, db: Session = Depends(get_db)):
     try:
         code, message, record_data = attendance_dao.create_attendance_record(data, db)
