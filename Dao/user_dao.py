@@ -1,23 +1,23 @@
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
-from model import employees
+from model import salaries,employees
 from sqlalchemy import func
 from datetime import datetime
 
-from schema.users_request import SalaryQuery
+from schema.users_request import SalaryQuery, Salaries
 
 
 def get_employee(emp_id: int, db: Session):#通过id找到员工
     return db.query(employees.Employees).filter(employees.Employees.id == emp_id).first()
 
 def salary_entry(emp_id: int, month: str, db: Session):#查看薪水是否被录入
-    return db.query(employees.Salaries).filter(
-        employees.Salaries.employee_id == emp_id,
-        employees.Salaries.month == month
+    return db.query(salaries.Salaries).filter(
+        salaries.Salaries.employee_id == emp_id,
+        salaries.Salaries.month == month
     ).first()
 
 def create_salary(emp_id: int, dept_id: int, month: str, amount: int, db: Session):
-    obj = employees.Salaries(
+    obj = salaries.Salaries(
         employee_id=emp_id,
         department_id=dept_id,
         month=month,
@@ -36,25 +36,25 @@ def combined_query(query: SalaryQuery, db: Session):
 
     # 统计查询：只算总数、总金额，不加 offset / limit
     q_stat = db.query(
-        func.count(employees.Salaries.id).label("cnt"),
-        func.sum(employees.Salaries.monthly_amount).label("sum_amt")
+        func.count(salaries.Salaries.id).label("cnt"),
+        func.sum(salaries.Salaries.monthly_amount).label("sum_amt")
     )#聚合
-    q_detail = db.query(employees.Salaries)#明细
+    q_detail = db.query(salaries.Salaries)#明细
     if query.min_amount is not None:
-        q_stat = q_stat.filter(employees.Salaries.monthly_amount >= query.min_amount)
-        q_detail = q_detail.filter(employees.Salaries.monthly_amount >= query.min_amount)
+        q_stat = q_stat.filter(salaries.Salaries.monthly_amount >= query.min_amount)
+        q_detail = q_detail.filter(salaries.Salaries.monthly_amount >= query.min_amount)
     if query.max_amount is not None:
-        q_stat = q_stat.filter(employees.Salaries.monthly_amount <= query.max_amount)
-        q_detail = q_detail.filter(employees.Salaries.monthly_amount <= query.max_amount)
+        q_stat = q_stat.filter(salaries.Salaries.monthly_amount <= query.max_amount)
+        q_detail = q_detail.filter(salaries.Salaries.monthly_amount <= query.max_amount)
     if query.employee_id is not None:
-        q_stat = q_stat.filter(employees.Salaries.employee_id == query.employee_id)
-        q_detail = q_detail.filter(employees.Salaries.employee_id == query.employee_id)
+        q_stat = q_stat.filter(salaries.Salaries.employee_id == query.employee_id)
+        q_detail = q_detail.filter(salaries.Salaries.employee_id == query.employee_id)
     if query.department_id is not None:
-        q_stat = q_stat.filter(employees.Salaries.department_id == query.department_id)
-        q_detail = q_detail.filter(employees.Salaries.department_id == query.department_id)
+        q_stat = q_stat.filter(salaries.Salaries.department_id == query.department_id)
+        q_detail = q_detail.filter(salaries.Salaries.department_id == query.department_id)
     if query.month is not None:
-        q_stat = q_stat.filter(employees.Salaries.month == query.month)
-        q_detail = q_detail.filter(employees.Salaries.month == query.month)
+        q_stat = q_stat.filter(salaries.Salaries.month == query.month)
+        q_detail = q_detail.filter(salaries.Salaries.month == query.month)
 
     stat = q_stat.first()
     if stat is None:
@@ -71,8 +71,8 @@ def combined_query(query: SalaryQuery, db: Session):
     return list_data, total, total_amount
 
 def put_salary(emp_id: int,amount,mount, db: Session):
-    row = db.query(employees.Salaries).filter(employees.Salaries.id == emp_id,
-                                          employees.Salaries.month == mount).first()
+    row = db.query(salaries.Salaries).filter(salaries.Salaries.id == emp_id,
+                                          salaries.Salaries.month == mount).first()
     if row is None:
         return None
     row.monthly_amount = amount
@@ -84,17 +84,17 @@ def del_salary(query: SalaryQuery, db: Session):
     if query.min_amount is not None and query.max_amount is not None:
         if query.max_amount < query.min_amount:
             return None
-    q = db.query(employees.Salaries)
+    q = db.query(salaries.Salaries)
     if query.min_amount is not None:
-        q = q.filter(employees.Salaries.monthly_amount >= query.min_amount)
+        q = q.filter(salaries.Salaries.monthly_amount >= query.min_amount)
     if query.max_amount is not None:
-        q = q.filter(employees.Salaries.monthly_amount <= query.max_amount)
+        q = q.filter(salaries.Salaries.monthly_amount <= query.max_amount)
     if query.employee_id is not None:
-        q= q.filter(employees.Salaries.employee_id == query.employee_id)
+        q= q.filter(salaries.Salaries.employee_id == query.employee_id)
     if query.department_id is not None:
-        q = q.filter(employees.Salaries.department_id == query.department_id)
+        q = q.filter(salaries.Salaries.department_id == query.department_id)
     if query.month is not None:
-        q = q.filter(employees.Salaries.month == query.month)
+        q = q.filter(salaries.Salaries.month == query.month)
 
     rows = q.delete()
     db.commit()
@@ -104,13 +104,13 @@ def summary_salary(db: Session,month:str | None = None,department_id:int | None 
     if month is None:
         month = datetime.now().strftime("%Y-%m")
     q = db.query(
-        employees.Salaries.department_id,
-        func.count(employees.Salaries.id).label("总人数"),
-        func.sum(employees.Salaries.monthly_amount).label("总薪资")
-    ).filter(employees.Salaries.month == month)
+        salaries.Salaries.department_id,
+        func.count(salaries.Salaries.id).label("总人数"),
+        func.sum(salaries.Salaries.monthly_amount).label("总薪资")
+    ).filter(salaries.Salaries.month == month)
     if department_id is not None:
-        q = q.filter(employees.Salaries.department_id == department_id)
-    q.group_by(employees.Salaries.department_id)
+        q = q.filter(salaries.Salaries.department_id == department_id)
+    q.group_by(salaries.Salaries.department_id)
     res = q.all()
     out = []
     for i in res:
