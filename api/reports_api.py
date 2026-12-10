@@ -2,7 +2,7 @@ from fastapi import APIRouter,Depends,Path,HTTPException,Query
 from database import get_db, Session
 from Dao import attendance_dao,reports_dao
 from enums import AttendanceStatus
-from scheme.attendances import AttendanceUpdate,AttendanceCreate
+from schema.attendances import AttendanceUpdate,AttendanceCreate
 from typing import Optional
 from datetime import datetime
 import re
@@ -92,4 +92,3 @@ def get_attendance_monthly(
         return {'status_code': 2000, 'result': result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"服务器内部错误: {str(e)}")
-
