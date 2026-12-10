@@ -9,10 +9,12 @@ from sqlalchemy import inspect
 import model
 from api.attendances_api import attendances_router
 from api.reports_api import report_router
+from api.user_api import user_router
 
 app = FastAPI()
 app.include_router(attendances_router,prefix="/api/v1")
 app.include_router(report_router,prefix="/api/v1")
+app.include_router(user_router,prefix="/api/v1")
 
 def init_db():
     inspector = inspect(engine)
