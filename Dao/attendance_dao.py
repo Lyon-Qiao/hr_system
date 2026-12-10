@@ -2,7 +2,7 @@ from model.attendances import AttendanceRecords
 from sqlalchemy.orm import Session
 from datetime import datetime,time
 from enums import AttendanceStatus
-from scheme.attendances import AttendanceCreate
+from schema.attendances import AttendanceCreate
 from model.employees import Employees
 
 def get_attendances_by_id(check_id:int,db:Session):

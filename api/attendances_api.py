@@ -2,7 +2,7 @@ from fastapi import APIRouter,Depends,Path,HTTPException,Query
 from database import get_db, Session
 from Dao import attendance_dao
 from enums import AttendanceStatus
-from scheme.attendances import AttendanceUpdate,AttendanceCreate
+from schema.attendances import AttendanceUpdate,AttendanceCreate
 from typing import Optional
 from datetime import datetime
 attendances_router = APIRouter()

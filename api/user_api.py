@@ -1,7 +1,7 @@
 from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException,Query
 from sqlalchemy.orm import Session
-from scheme.users_request import SalaryCreate, SalaryQuery
+from schema.users_request import SalaryCreate, SalaryQuery
 from Dao.user_dao import get_employee, salary_entry, create_salary, combined_query, put_salary, del_salary, \
     summary_salary
 from database import get_db
@@ -11,7 +11,7 @@ user_router = APIRouter()
 # router3 = APIRouter()
 # router4 = APIRouter()
 # router5 = APIRouter()
-@user_router.post("/salaries")
+@user_router.post("/salaries",tags=["salaries"])
 def input_salaries(payload: SalaryCreate, db: Session = Depends(get_db)):
     emp = get_employee(payload.employee_id, db)
     if not emp:
@@ -53,7 +53,7 @@ def input_salaries(payload: SalaryCreate, db: Session = Depends(get_db)):
             "monthly_amount": new_salary.monthly_amount
         }
     }
-@user_router.get("/salaries")
+@user_router.get("/salaries",tags=["salaries"])
 def get_salaries(query: SalaryQuery = Depends(), db: Session = Depends(get_db)):
     lst_data, total, total_amount = combined_query(query, db)
     if lst_data is None:
@@ -78,7 +78,7 @@ def get_salaries(query: SalaryQuery = Depends(), db: Session = Depends(get_db)):
         "total_amount": total_amount,
         "items": items
     }
-@user_router.patch('/salaries/{id}')
+@user_router.patch('/salaries/{id}',tags=["salaries"])
 def change_salary(id:int,amount:int,mount,db: Session = Depends(get_db)):
     if amount < 0:
         raise HTTPException(status_code=400, detail={"code": 4222, "msg": "金额非法"})
@@ -96,7 +96,7 @@ def change_salary(id:int,amount:int,mount,db: Session = Depends(get_db)):
             "monthly_amount": row.monthly_amount
             }
     }
-@user_router.delete('/salaries/{id}')
+@user_router.delete('/salaries/{id}',tags=["salaries"])
 def delete_salary(query: SalaryQuery = Depends(), db: Session = Depends(get_db)):
     rows = del_salary(query, db)
     if rows is None:
@@ -106,7 +106,7 @@ def delete_salary(query: SalaryQuery = Depends(), db: Session = Depends(get_db))
         "detail": f"成功删除 {rows} 条记录",
         "deleted": 'true'
     }
-@user_router.get('/salaries/summary')
+@user_router.get('/salaries/summary',tags=["salaries"])
 def salary_summary(
     month: str | None = None,
     department_id: int = Query(...),
