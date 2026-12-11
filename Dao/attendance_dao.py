@@ -19,14 +19,13 @@ def delete_attendances_by_id(check_id:int,db:Session):
 
 def change_attendances_by_id(check_id:int,update_data:dict,db:Session):
     record = db.query(AttendanceRecords).filter(AttendanceRecords.id == check_id).first()
-    if record:
-        if 'status' in update_data:
-            print(update_data)
-            record.status = update_data["status"]
-        db.commit()
-        db.refresh(record)
-        return True
-    return False
+    if not record:
+        return None
+    if 'status' in update_data:
+        record.status = update_data["status"]
+    db.commit()
+    db.refresh(record)
+    return record
 
 def get_attendance_list(
     db: Session,
