@@ -27,4 +27,4 @@ class DepartmentInfo(BaseModel):
     name: str
     headcount: int
     salary_total: int
-    anomaly_count: int
+    anomaly_employees: int

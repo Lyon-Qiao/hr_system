@@ -35,14 +35,14 @@ def patch_employee(id: int, data: EmployeeUpdate | None = None):
     if data is not None:
         changes = data.model_dump(exclude_unset=True)
     if not changes:
-        return 4222, "请至少提供一个要更新的字段"
+        return {"status_code": 4222, "message": "请至少提供一个要更新的字段"}
 
     db = database.Session()
     try:
         code, message, result = update_employee(db, id, changes)
     finally:
         db.close()
-    return {"状态码": code, "result": result}
+    return {"status_code": code, "result": result}
 
 @employee_management_router.delete('/employees/{id}',summary='修改员工在职状态')
 def achieve_employee(id: int):

@@ -5,7 +5,6 @@ from enums import AttendanceStatus
 from schema.attendances import AttendanceUpdate,AttendanceCreate
 from typing import Optional
 from datetime import datetime
-import re
 
 
 report_router = APIRouter()
@@ -17,12 +16,14 @@ def get_overview(
     if not month:
         month = datetime.today().strftime("%Y-%m")
     else:
-        if not re.match(r"^\d{4}-\d{2}$", month):
-            return {"status":4222,"message":"月份格式错误"}
+        try:
+            datetime.strptime(month, "%Y-%m")
+        except ValueError:
+            return {"status_code":4222,"message":"月份格式错误"}
 
     try:
         result = reports_dao.get_overview_data(month,db)
-        return {"status":200,"data":result}
+        return {"status_code":2000,"result":result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"服务器内部错误: {str(e)}")
 
@@ -48,8 +49,10 @@ def get_salary_by_department(
     if not month:
         month = datetime.now().strftime("%Y-%m")
     else:
-        if not re.match(r"^\d{4}-\d{2}$", month):
-            raise HTTPException(status_code=422, detail="4222 月份格式错误，请传入 YYYY-MM")
+        try:
+            datetime.strptime(month, "%Y-%m")
+        except ValueError:
+            return {"status_code":4222,"message":"月份格式错误"}
 
     try:
         # 2. 调用 DAO
@@ -68,8 +71,10 @@ def get_attendance_anomalies(
         db: Session = Depends(get_db)
 ):
     # 校验月份
-    if not re.match(r"^\d{4}-\d{2}$", month):
-        raise HTTPException(status_code=422, detail="4222 月份格式错误，请传入 YYYY-MM")
+    try:
+        datetime.strptime(month, "%Y-%m")
+    except ValueError:
+        return {"status_code":4222,"message":"月份格式错误"}
 
     try:
         result = reports_dao.get_attendance_anomalies_data(department_id, month, page, page_size, db)
@@ -84,8 +89,10 @@ def get_attendance_monthly(
         month: str = Query(..., description="月份，如 2023-10（必填）"),
         db: Session = Depends(get_db)
 ):
-    if not re.match(r"^\d{4}-\d{2}$", month):
-        raise HTTPException(status_code=422, detail="4222 参数缺失或非法")
+    try:
+        datetime.strptime(month, "%Y-%m")
+    except ValueError:
+        return {"status_code":4222,"message":"月份格式错误"}
 
     try:
         result = reports_dao.get_attendance_monthly_data(department_id, month, db)

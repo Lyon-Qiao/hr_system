@@ -12,9 +12,11 @@ def get_department(db: Session,page:int=1,page_size:int=10):
     """"""
     data=(db.query(Departments.id,
                   Departments.name,
-                  func.count(Employees.id).label('headcount')).join
-                (Employees,(Employees.dept_id==Departments.id)
-                 ).filter(Employees.achieve=='未归档').group_by(Departments.id))
+                  func.count(Employees.id).label('headcount'))
+                .outerjoin(Employees,
+                           (Employees.dept_id==Departments.id) &
+                           (Employees.achieve=='未归档'))
+                .group_by(Departments.id, Departments.name))
     total=data.count()
     res=data.offset((page-1)*page_size).limit(page_size).all()
     return res,total
@@ -46,18 +48,20 @@ def get_department_info(db: Session,department_id:int,month:str):
         Salaries.month==month
     ).scalar() or 0
 
-    unnormal_count = db.query(AttendanceRecords).filter(
+    unnormal_count = db.query(
+        func.count(func.distinct(AttendanceRecords.employee_id))
+    ).filter(
         AttendanceRecords.department_id == department_id,
         AttendanceRecords.date.like(f"{month}%"),
-        AttendanceRecords.status.in_(["迟到","缺勤"])  # in_ 表示"在列表里就算"
-    ).count()
+        AttendanceRecords.status.in_(["迟到","缺勤"])
+    ).scalar() or 0
 
     return {
         'id': dept.id,
         'name': dept.name,
         'headcount': headcount,
-        'salary_total': salary_total//100,
-        'anomaly_count': unnormal_count}# 考勤异常人数
+        'salary_total': int(salary_total or 0),
+        'anomaly_employees': unnormal_count}
 
 
 def get_department_by_id(db: Session, department_id: int):

@@ -4,7 +4,7 @@ from model import salaries,employees
 from sqlalchemy import func
 from datetime import datetime
 
-from schema.users_request import SalaryQuery, Salaries
+from schema.users_request import SalaryQuery
 
 
 def get_employee(emp_id: int, db: Session):#通过id找到员工
@@ -70,9 +70,8 @@ def combined_query(query: SalaryQuery, db: Session):
 
     return list_data, total, total_amount
 
-def put_salary(emp_id: int,amount,mount, db: Session):
-    row = db.query(salaries.Salaries).filter(salaries.Salaries.id == emp_id,
-                                          salaries.Salaries.month == mount).first()
+def put_salary(salary_id: int, amount: int, db: Session):
+    row = db.query(salaries.Salaries).filter(salaries.Salaries.id == salary_id).first()
     if row is None:
         return None
     row.monthly_amount = amount
@@ -80,25 +79,34 @@ def put_salary(emp_id: int,amount,mount, db: Session):
     db.refresh(row)  # 刷新，拿到最新数据
     return row
 
-def del_salary(query: SalaryQuery, db: Session):
-    if query.min_amount is not None and query.max_amount is not None:
-        if query.max_amount < query.min_amount:
-            return None
-    q = db.query(salaries.Salaries)
-    if query.min_amount is not None:
-        q = q.filter(salaries.Salaries.monthly_amount >= query.min_amount)
-    if query.max_amount is not None:
-        q = q.filter(salaries.Salaries.monthly_amount <= query.max_amount)
-    if query.employee_id is not None:
-        q= q.filter(salaries.Salaries.employee_id == query.employee_id)
-    if query.department_id is not None:
-        q = q.filter(salaries.Salaries.department_id == query.department_id)
-    if query.month is not None:
-        q = q.filter(salaries.Salaries.month == query.month)
-
-    rows = q.delete()
+# Dao/user_dao.py 新增
+def del_salary_by_id(salary_id: int, db: Session):
+    row = db.query(salaries.Salaries).filter(salaries.Salaries.id == salary_id).first()
+    if row is None:
+        return 0
+    db.delete(row)
     db.commit()
-    return rows
+    return 1
+
+# def del_salary(query: SalaryQuery, db: Session):
+#     if query.min_amount is not None and query.max_amount is not None:
+#         if query.max_amount < query.min_amount:
+#             return None
+#     q = db.query(salaries.Salaries)
+#     if query.min_amount is not None:
+#         q = q.filter(salaries.Salaries.monthly_amount >= query.min_amount)
+#     if query.max_amount is not None:
+#         q = q.filter(salaries.Salaries.monthly_amount <= query.max_amount)
+#     if query.employee_id is not None:
+#         q= q.filter(salaries.Salaries.employee_id == query.employee_id)
+#     if query.department_id is not None:
+#         q = q.filter(salaries.Salaries.department_id == query.department_id)
+#     if query.month is not None:
+#         q = q.filter(salaries.Salaries.month == query.month)
+#
+#     rows = q.delete()
+#     db.commit()
+#     return rows
 
 def summary_salary(db: Session,month:str | None = None,department_id:int | None = None):
     if month is None:

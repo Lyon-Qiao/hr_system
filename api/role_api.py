@@ -24,7 +24,7 @@ def valid_role_name(name: str):
     if not name or len(name) > 20:
         return None
     return name
-@router.get("/", response_model=RoleListResponse)
+@router.get("", response_model=RoleListResponse)
 
 def list_roles(
     page: int = Query(1, ge=1),
@@ -38,7 +38,7 @@ def list_roles(
         limit=page_size,
     )
     return {"code": 2000, "message": "成功", "data": result}
-@router.post("/", response_model=RoleResponse)
+@router.post("", response_model=RoleResponse)
 
 def create_role(payload: RoleCreate, db: Session = Depends(get_db)):
     """新增角色：API 校验名称，DAO 查重并写入数据库。"""

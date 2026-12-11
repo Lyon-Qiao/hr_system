@@ -1,16 +1,12 @@
 from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException,Query
 from sqlalchemy.orm import Session
-from schema.users_request import SalaryCreate, SalaryQuery
-from Dao.user_dao import get_employee, salary_entry, create_salary, combined_query, put_salary, del_salary, \
+from schema.users_request import SalaryCreate, SalaryQuery, SalaryUpdate
+from Dao.user_dao import get_employee, salary_entry, create_salary, combined_query, put_salary, del_salary_by_id, \
     summary_salary
 from database import get_db
 
 user_router = APIRouter()
-# router2 = APIRouter()
-# router3 = APIRouter()
-# router4 = APIRouter()
-# router5 = APIRouter()
 @user_router.post("/salaries",tags=["salaries"])
 def input_salaries(payload: SalaryCreate, db: Session = Depends(get_db)):
     emp = get_employee(payload.employee_id, db)
@@ -79,12 +75,10 @@ def get_salaries(query: SalaryQuery = Depends(), db: Session = Depends(get_db)):
         "items": items
     }
 @user_router.patch('/salaries/{id}',tags=["salaries"])
-def change_salary(id:int,amount:int,mount,db: Session = Depends(get_db)):
-    if amount < 0:
-        raise HTTPException(status_code=400, detail={"code": 4222, "msg": "金额非法"})
-    row = put_salary(id, amount, mount,db)
+def change_salary(id:int,payload:SalaryUpdate,db: Session = Depends(get_db)):
+    row = put_salary(id, payload.amount, db)
     if row is None:
-        raise HTTPException(status_code=400, detail={"code": 4004, "msg": "薪资记录不存在"})
+        raise HTTPException(status_code=404, detail={"code": 4004, "msg": "薪资记录不存在"})
     return {
         "code": 2000,
         "detail":"金额修改成功",
@@ -96,16 +90,13 @@ def change_salary(id:int,amount:int,mount,db: Session = Depends(get_db)):
             "monthly_amount": row.monthly_amount
             }
     }
-@user_router.delete('/salaries/{id}',tags=["salaries"])
-def delete_salary(query: SalaryQuery = Depends(), db: Session = Depends(get_db)):
-    rows = del_salary(query, db)
-    if rows is None:
-        raise HTTPException(status_code=400, detail={"code": 4222, "msg": "金额区间非法"})
-    return {
-        "code": 2000,
-        "detail": f"成功删除 {rows} 条记录",
-        "deleted": 'true'
-    }
+@user_router.delete('/salaries/{id}', tags=["salaries"])
+def delete_salary(id: int, db: Session = Depends(get_db)):
+    rows = del_salary_by_id(id, db)
+    if rows == 0:
+        raise HTTPException(status_code=404, detail={"code": 4004, "msg": "薪资记录不存在"})
+    return {"code": 2000, "detail": "删除成功", "data": {"deleted": True}}
+
 @user_router.get('/salaries/summary',tags=["salaries"])
 def salary_summary(
     month: str | None = None,
