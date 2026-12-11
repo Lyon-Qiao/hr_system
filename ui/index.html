@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>智联人事管理系统</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo">HR</div>
+        <div class="brand-text">
+          <b>智联人事</b>
+          <small>管理系统</small>
+        </div>
+      </div>
+      <nav id="nav">
+        <button type="button" data-view="employees" class="active">员工管理</button>
+        <button type="button" data-view="roles">角色管理</button>
+        <button type="button" data-view="departments">部门管理</button>
+        <button type="button" data-view="salaries">薪资管理</button>
+        <button type="button" data-view="attendance">考勤管理</button>
+        <button type="button" data-view="reports">报表看板</button>
+      </nav>
+      <div class="sidebar-foot">
+        <span>API 前缀</span>
+        <code>/api/v1</code>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1 id="page-title">员工管理</h1>
+          <p id="page-desc" class="page-desc">员工档案的建档、查询、更新与软归档</p>
+        </div>
+        <a class="btn ghost" href="/docs" target="_blank" rel="noreferrer">接口文档 /docs</a>
+      </header>
+      <section id="view" class="view">
+        <div class="loading">加载中…</div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <div id="modal-root"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

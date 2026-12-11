@@ -5,9 +5,11 @@
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 import uvicorn
+from pathlib import Path
 from database import engine,Base
 from sqlalchemy import inspect
 import model
@@ -79,6 +81,14 @@ app.include_router(user_router,prefix="/api/v1")
 app.include_router(role_router,prefix="/api/v1/roles")
 app.include_router(employee_management_router,prefix="/api/v1")
 app.include_router(dept_router,prefix="/api/v1")
+
+# ---------- 前端页面（原生 HTML/CSS/JS，由 FastAPI 直接托管） ----------
+BASE_DIR = Path(__file__).resolve().parent
+app.mount("/ui", StaticFiles(directory=BASE_DIR / "ui", html=True), name="ui")
+
+@app.get("/", include_in_schema=False)
+def index():
+    return RedirectResponse(url="/ui/")
 
 def init_db():
     inspector = inspect(engine)
