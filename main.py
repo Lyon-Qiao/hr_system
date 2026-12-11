@@ -18,7 +18,20 @@ from api.employee_management import employee_management_router
 from api.role_api import router as role_router
 from api.dept_api import router as dept_router
 
-app = FastAPI(title='智联人事管理系统')
+app = FastAPI(
+    title='智联人事管理系统',
+    description='面向企业内部人事场景的后端服务，覆盖员工、角色、部门、薪资、考勤与报表六个模块。'
+                '所有接口统一返回 {code, message, data}：code=2000 表示成功，'
+                '4004 资源不存在、4009 唯一约束冲突、4222 参数非法，服务器错误返回 HTTP 500。',
+    openapi_tags=[
+        {"name": "员工管理", "description": "员工档案的建档、查询、更新与软归档"},
+        {"name": "角色管理", "description": "业务角色的维护与分配校验"},
+        {"name": "部门管理", "description": "部门维护，以及部门维度的薪资与考勤摘要"},
+        {"name": "薪资管理", "description": "月度薪资的录入、查询、更正、删除与汇总"},
+        {"name": "考勤管理", "description": "考勤录入、明细查询、状态更正与删除"},
+        {"name": "报表与看板", "description": "人事概览、部门分布、人力成本与考勤统计"},
+    ],
+)
 
 # ---------- 统一异常响应：{code, message, data} ----------
 HTTP_CODE_MAP = {400: 4222, 404: 4004, 409: 4009, 422: 4222}

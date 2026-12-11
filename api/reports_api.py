@@ -5,11 +5,13 @@ from api.response import ok, fail, server_error
 from datetime import datetime
 
 
-report_router = APIRouter()
+report_router = APIRouter(tags=["报表与看板"])
 
-@report_router.get("/reports/overview",tags=["reports"])
+@report_router.get("/reports/overview",
+    summary="人事概览",
+    description="员工总数、部门数量、当月薪资总额与考勤异常人数。")
 def get_overview(
-        month:str = Query(default=None,description="月份，格式如 2023-10，默认当月"),
+        month:str = Query(default=None,description="月份，格式 yyyy-MM，默认当月"),
         db: Session = Depends(get_db)):
     if not month:
         month = datetime.today().strftime("%Y-%m")
@@ -26,9 +28,11 @@ def get_overview(
     return ok(result)
 
 
-@report_router.get("/reports/department-headcount", tags=["reports"], summary="部门人数分布")
+@report_router.get("/reports/department-headcount",
+    summary="部门人数分布",
+    description="按部门统计在职人数，用于查看组织人力分布。")
 def get_department_headcount(
-    month: str = Query(None, description="月份(可选，当前逻辑不影响结果)"),
+    month: str = Query(None, description="月份，可选，当前不影响结果"),
     db: Session = Depends(get_db)
 ):
     try:
@@ -38,9 +42,11 @@ def get_department_headcount(
     return ok(result)
 
 
-@report_router.get("/reports/salary-by-department", tags=["reports"], summary="部门人力成本对比")
+@report_router.get("/reports/salary-by-department",
+    summary="部门人力成本",
+    description="按部门统计当月薪资总额、人均薪资与人数。")
 def get_salary_by_department(
-    month: str = Query(None, description="月份，如 2023-10，默认当月"),
+    month: str = Query(None, description="月份，格式 yyyy-MM，默认当月"),
     db: Session = Depends(get_db)
 ):
     if not month:
@@ -58,10 +64,12 @@ def get_salary_by_department(
     return ok({"items": items})
 
 
-@report_router.get("/reports/attendance-anomalies", tags=["reports"], summary="考勤异常报表")
+@report_router.get("/reports/attendance-anomalies",
+    summary="考勤异常报表",
+    description="按部门与月份返回异常明细，同时给出异常记录数与去重异常人数。")
 def get_attendance_anomalies(
-        department_id: int = Query(..., description="部门ID（必填）"),
-        month: str = Query(..., description="月份，如 2023-10（必填）"),
+        department_id: int = Query(..., description="部门ID"),
+        month: str = Query(..., description="月份，格式 yyyy-MM"),
         page: int = Query(1, ge=1, description="页码"),
         page_size: int = Query(10, ge=1, le=100, description="每页数量"),
         db: Session = Depends(get_db)
@@ -78,10 +86,12 @@ def get_attendance_anomalies(
     return ok(result)
 
 
-@report_router.get("/reports/attendance-monthly", tags=["reports"], summary="考勤月度汇总")
+@report_router.get("/reports/attendance-monthly",
+    summary="考勤月度汇总",
+    description="返回各状态计数、异常记录数与异常率，用于部门月度汇报。")
 def get_attendance_monthly(
-        department_id: int = Query(..., description="部门ID（必填）"),
-        month: str = Query(..., description="月份，如 2023-10（必填）"),
+        department_id: int = Query(..., description="部门ID"),
+        month: str = Query(..., description="月份，格式 yyyy-MM"),
         db: Session = Depends(get_db)
 ):
     try:

@@ -7,10 +7,12 @@ from api.response import ok, fail, server_error
 from typing import Optional
 from datetime import datetime
 
-attendances_router = APIRouter()
+attendances_router = APIRouter(tags=["考勤管理"])
 
-@attendances_router.get("/attendance-records/{id}",tags=["attendance-records"])
-def check_attendances(id:int = Path(..., description="考勤记录详情"),db: Session = Depends(get_db)):
+@attendances_router.get("/attendance-records/{id}",
+    summary="考勤记录详情",
+    description="返回员工、日期、状态与记录所属部门，用于异常回查。")
+def check_attendances(id:int = Path(..., description="考勤记录ID"),db: Session = Depends(get_db)):
     try:
         result = attendance_dao.get_attendances_by_id(id,db)
     except Exception:
@@ -19,8 +21,10 @@ def check_attendances(id:int = Path(..., description="考勤记录详情"),db: S
         return fail(4004, "考勤记录不存在")
     return ok(result)
 
-@attendances_router.delete("/attendance-records/{id}",tags=["attendance-records"])
-def delete_attendances(id: int = Path(...,description="删除考勤记录"),db: Session = Depends(get_db)):
+@attendances_router.delete("/attendance-records/{id}",
+    summary="删除考勤记录",
+    description="用于撤销误录，删除后报表随之更新。")
+def delete_attendances(id: int = Path(...,description="考勤记录ID"),db: Session = Depends(get_db)):
     try:
         result = attendance_dao.delete_attendances_by_id(id,db)
     except Exception:
@@ -29,8 +33,10 @@ def delete_attendances(id: int = Path(...,description="删除考勤记录"),db: 
         return fail(4004, "考勤记录不存在")
     return ok({"deleted": True}, "删除成功")
 
-@attendances_router.patch("/attendance-records/{id}",tags=["attendance-records"])
-def change_attendances(id:int,update_data:AttendanceUpdate,db: Session = Depends(get_db)):
+@attendances_router.patch("/attendance-records/{id}",
+    summary="更正考勤状态",
+    description="仅允许修改状态，员工与日期不可改，用于修正误标。")
+def change_attendances(update_data:AttendanceUpdate, id:int = Path(...,description="考勤记录ID"), db: Session = Depends(get_db)):
     try:
         record = attendance_dao.change_attendances_by_id(id,update_data.model_dump(),db)
     except Exception:
@@ -39,10 +45,12 @@ def change_attendances(id:int,update_data:AttendanceUpdate,db: Session = Depends
         return fail(4004, "考勤记录不存在")
     return ok(record, "更正成功")
 
-@attendances_router.get("/attendance-records",tags=["attendance-records"])
+@attendances_router.get("/attendance-records",
+    summary="考勤明细查询",
+    description="支持员工、部门、日期区间与状态组合筛选，分页返回逐日记录。")
 def get_attendance_records(
-        employee_id: Optional[int] = Query(None, description='员工编号'),
-        department_id:Optional[int] = Query(None, description='部门编号'),
+        employee_id: Optional[int] = Query(None, description='员工ID'),
+        department_id:Optional[int] = Query(None, description='部门ID'),
         date_from: Optional[datetime] = Query(None,description='起始日期'),
         date_to: Optional[datetime] = Query(None,description='结束日期'),
         status: Optional[AttendanceStatus] = Query(None, description='考勤状态'),
@@ -65,7 +73,9 @@ def get_attendance_records(
         return server_error()
     return ok(result)
 
-@attendances_router.post("/attendance-records",summary="录入考勤",tags=["attendance-records"])
+@attendances_router.post("/attendance-records",
+    summary="录入考勤",
+    description="一名员工一天至多一条记录；状态取正常、迟到、缺勤；所属部门按写入时员工部门复制。")
 def create_attendance(data: AttendanceCreate, db: Session = Depends(get_db)):
     try:
         code, message, record_data = attendance_dao.create_attendance_record(data, db)

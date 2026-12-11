@@ -1,5 +1,5 @@
 from datetime import datetime
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy.orm import Session
 from schema.users_request import SalaryCreate, SalaryQuery, SalaryUpdate
 from Dao.user_dao import get_employee, salary_entry, create_salary, combined_query, put_salary, del_salary_by_id, \
@@ -7,9 +7,11 @@ from Dao.user_dao import get_employee, salary_entry, create_salary, combined_que
 from database import get_db
 from api.response import ok, fail, server_error
 
-user_router = APIRouter()
+user_router = APIRouter(tags=["薪资管理"])
 
-@user_router.post("/salaries",tags=["salaries"])
+@user_router.post("/salaries",
+    summary="录入薪资",
+    description="同一员工同一月份唯一；金额非负；不能录入未来年月；所属部门按写入时员工部门复制。")
 def input_salaries(payload: SalaryCreate, db: Session = Depends(get_db)):
     emp = get_employee(payload.employee_id, db)
     if not emp:
@@ -48,7 +50,9 @@ def input_salaries(payload: SalaryCreate, db: Session = Depends(get_db)):
         "monthly_amount": new_salary.monthly_amount
     }, "录入成功")
 
-@user_router.get("/salaries",tags=["salaries"])
+@user_router.get("/salaries",
+    summary="薪资查询",
+    description="支持员工、部门、月份、金额区间与分页筛选，返回命中总数与金额合计。")
 def get_salaries(query: SalaryQuery = Depends(), db: Session = Depends(get_db)):
     lst_data, total, total_amount = combined_query(query, db)
     if lst_data is None:
@@ -72,8 +76,10 @@ def get_salaries(query: SalaryQuery = Depends(), db: Session = Depends(get_db)):
         "items": items
     }, "查询成功")
 
-@user_router.patch('/salaries/{id}',tags=["salaries"])
-def change_salary(id:int,payload:SalaryUpdate,db: Session = Depends(get_db)):
+@user_router.patch('/salaries/{id}',
+    summary="更正薪资金额",
+    description="仅允许更正金额，员工与月份一经写入不可修改。")
+def change_salary(payload:SalaryUpdate, id:int = Path(...,description="薪资记录ID"), db: Session = Depends(get_db)):
     row = put_salary(id, payload.amount, db)
     if row is None:
         return fail(4004, "薪资记录不存在")
@@ -85,17 +91,21 @@ def change_salary(id:int,payload:SalaryUpdate,db: Session = Depends(get_db)):
         "monthly_amount": row.monthly_amount
     }, "金额修改成功")
 
-@user_router.delete('/salaries/{id}', tags=["salaries"])
+@user_router.delete('/salaries/{id}',
+    summary="删除薪资记录",
+    description="用于撤销误录，按记录ID删除单条记录。")
 def delete_salary(id: int, db: Session = Depends(get_db)):
     rows = del_salary_by_id(id, db)
     if rows == 0:
         return fail(4004, "薪资记录不存在")
     return ok({"deleted": True}, "删除成功")
 
-@user_router.get('/salaries/summary',tags=["salaries"])
+@user_router.get('/salaries/summary',
+    summary="部门薪资汇总",
+    description="按部门统计当月在职人数与薪资总额。")
 def salary_summary(
     month: str | None = None,
-    department_id: int = Query(...),
+    department_id: int = Query(..., description="部门ID"),
     db: Session = Depends(get_db)
 ):
     # 前端传了 month 才校验格式；没传就自动用当月
