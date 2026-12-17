@@ -83,6 +83,7 @@ CREATE TABLE attendance_records (
   department_id INT         NOT NULL COMMENT '写入时复制的所属部门',
   date          DATETIME    NOT NULL COMMENT '考勤日期',
   status        VARCHAR(50) NOT NULL COMMENT '正常 / 迟到 / 缺勤',
+  deleted       TINYINT(1)  NOT NULL DEFAULT 0 COMMENT '软删除标记：0 正常 / 1 已删除',
   PRIMARY KEY (id),
   UNIQUE KEY uq_attendance_emp_date (employee_id, date),
   KEY idx_attendance_dept (department_id),
