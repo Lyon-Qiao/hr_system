@@ -23,7 +23,7 @@ def check_attendances(id:int = Path(..., description="考勤记录ID"),db: Sessi
 
 @attendances_router.delete("/attendance-records/{id}",
     summary="删除考勤记录",
-    description="用于撤销误录，删除后报表随之更新。")
+    description="软删除，用于撤销误录；删除后明细与报表不再统计，同一天可以重新录入。")
 def delete_attendances(id: int = Path(...,description="考勤记录ID"),db: Session = Depends(get_db)):
     try:
         result = attendance_dao.delete_attendances_by_id(id,db)

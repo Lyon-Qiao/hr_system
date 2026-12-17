@@ -16,8 +16,11 @@ def get_overview_data(month:str,db:Session):
         if salary_total is None:
                 salary_total = 0.0
         # 异常人数
-        anomaly_count = db.query(func.count(distinct(AttendanceRecords.employee_id))).filter(func.DATE_FORMAT(AttendanceRecords.date, '%Y-%m') == month,
-        AttendanceRecords.status.in_(['迟到', '缺勤'])).scalar()
+        anomaly_count = db.query(func.count(distinct(AttendanceRecords.employee_id))).filter(
+                func.DATE_FORMAT(AttendanceRecords.date, '%Y-%m') == month,
+                AttendanceRecords.status.in_(['迟到', '缺勤']),
+                AttendanceRecords.deleted == False
+        ).scalar()
 
         return {
                 "headcount": headcount,
@@ -108,7 +111,8 @@ def get_attendance_anomalies_data(department_id: int, month: str, page: int, pag
     query = db.query(AttendanceRecords).filter(
         AttendanceRecords.department_id == department_id,
         func.DATE_FORMAT(AttendanceRecords.date, '%Y-%m') == month,
-        AttendanceRecords.status.in_(['迟到', '缺勤'])
+        AttendanceRecords.status.in_(['迟到', '缺勤']),
+        AttendanceRecords.deleted == False
     )
 
     # 2. 计算全局统计数（在分页前统计）
@@ -118,7 +122,8 @@ def get_attendance_anomalies_data(department_id: int, month: str, page: int, pag
     employee_count = db.query(func.count(distinct(AttendanceRecords.employee_id))).filter(
         AttendanceRecords.department_id == department_id,
         func.DATE_FORMAT(AttendanceRecords.date, '%Y-%m') == month,
-        AttendanceRecords.status.in_(['迟到', '缺勤'])
+        AttendanceRecords.status.in_(['迟到', '缺勤']),
+        AttendanceRecords.deleted == False
     ).scalar() or 0
 
     # 3. 分页查询明细，按日期倒序
@@ -137,7 +142,8 @@ def get_attendance_monthly_data(department_id: int, month: str, db: Session):
     # 1. 基础过滤条件
     filters = [
         AttendanceRecords.department_id == department_id,
-        func.DATE_FORMAT(AttendanceRecords.date, '%Y-%m') == month
+        func.DATE_FORMAT(AttendanceRecords.date, '%Y-%m') == month,
+        AttendanceRecords.deleted == False
     ]
 
     # 2. 查询总记录数

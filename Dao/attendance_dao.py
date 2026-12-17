@@ -6,19 +6,29 @@ from schema.attendances import AttendanceCreate
 from model.employees import Employees
 
 def get_attendances_by_id(check_id:int,db:Session):
-    # 根据id查询数据库中的用户的信息
-    return db.query(AttendanceRecords).filter(AttendanceRecords.id == check_id).first()
+    # 根据id查询数据库中的用户的信息（已软删除的不返回）
+    return db.query(AttendanceRecords).filter(
+        AttendanceRecords.id == check_id,
+        AttendanceRecords.deleted == False
+    ).first()
 
 def delete_attendances_by_id(check_id:int,db:Session):
-    user = db.query(AttendanceRecords).filter(AttendanceRecords.id == check_id).first()
-    if user:
-        db.delete(user)
+    # 软删除：只置标记，不物理删除
+    record = db.query(AttendanceRecords).filter(
+        AttendanceRecords.id == check_id,
+        AttendanceRecords.deleted == False
+    ).first()
+    if record:
+        record.deleted = True
         db.commit()
         return True
     return False
 
 def change_attendances_by_id(check_id:int,update_data:dict,db:Session):
-    record = db.query(AttendanceRecords).filter(AttendanceRecords.id == check_id).first()
+    record = db.query(AttendanceRecords).filter(
+        AttendanceRecords.id == check_id,
+        AttendanceRecords.deleted == False
+    ).first()
     if not record:
         return None
     if 'status' in update_data:
@@ -38,7 +48,7 @@ def get_attendance_list(
     page_size: int = 10
 ):
     # 这个就是sql查询语句
-    query = db.query(AttendanceRecords)
+    query = db.query(AttendanceRecords).filter(AttendanceRecords.deleted == False)
 
     # 2. 动态拼接查询条件 (如果前端传了值，才拼接 WHERE 语句),连续filter过滤
     if employee_id:
@@ -86,8 +96,19 @@ def create_attendance_record(data:AttendanceCreate, db:Session):
         AttendanceRecords.date <= end_of_day
     ).first()
 
-    if existing_record:
+    # 已存在且未删除 → 唯一约束冲突
+    if existing_record and not existing_record.deleted:
         return 4009, "该员工当日已有记录", None
+
+    # 已存在但已软删除 → 恢复这条记录（避免 (employee_id, date) 唯一键冲突）
+    if existing_record:
+        existing_record.deleted = False
+        existing_record.department_id = employee.dept_id
+        existing_record.date = data.date
+        existing_record.status = data.status
+        db.commit()
+        db.refresh(existing_record)
+        return 2000, "录入成功", existing_record
 
     new_record = AttendanceRecords(
         employee_id=data.employee_id,

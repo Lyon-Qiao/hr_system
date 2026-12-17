@@ -53,7 +53,8 @@ def get_department_info(db: Session,department_id:int,month:str):
     ).filter(
         AttendanceRecords.department_id == department_id,
         AttendanceRecords.date.like(f"{month}%"),
-        AttendanceRecords.status.in_(["迟到","缺勤"])
+        AttendanceRecords.status.in_(["迟到","缺勤"]),
+        AttendanceRecords.deleted == False
     ).scalar() or 0
 
     return {
